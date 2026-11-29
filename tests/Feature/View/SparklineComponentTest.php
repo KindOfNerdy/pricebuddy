@@ -4,10 +4,13 @@ namespace Tests\Feature\View;
 
 use App\Models\Product;
 use App\View\Components\Sparkline;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class SparklineComponentTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_days_are_plotted_in_calendar_order(): void
     {
         // The cheaper URL starts a day later, so the aggregate sees 28, 29, then 27.
