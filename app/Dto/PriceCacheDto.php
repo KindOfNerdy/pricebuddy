@@ -167,6 +167,11 @@ class PriceCacheDto
         return CurrencyHelper::toString($this->getUnitPrice(), locale: $this->locale, iso: $this->currency);
     }
 
+    public function getCurrency(): string
+    {
+        return $this->currency;
+    }
+
     public function getUnitOfMeasure(): string
     {
         return Str::singular($this->getUnitOfMeasurePlural());

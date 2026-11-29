@@ -8,6 +8,12 @@ class DashboardLayoutService
 {
     public const SECTION_KEYS = ['stat_bar', 'buy_now', 'recently_dropped', 'needs_attention'];
 
+    public const VIEW_CARDS = 'cards';
+
+    public const VIEW_LIST = 'list';
+
+    public const VIEW_MODES = [self::VIEW_CARDS, self::VIEW_LIST];
+
     /**
      * Default visibility per section for users with no stored preference.
      *
@@ -88,6 +94,35 @@ class DashboardLayoutService
             : [...$collapsed, $signature];
 
         $this->write('dashboard.categories.collapsed', $collapsed);
+    }
+
+    /**
+     * Replace the collapsed category list, eg to collapse or expand all groups at once.
+     *
+     * @param  array<int, string>  $signatures
+     */
+    public function setCollapsedCategories(array $signatures): void
+    {
+        $this->write('dashboard.categories.collapsed', array_values(array_unique($signatures)));
+    }
+
+    /**
+     * How product groups are shown: as cards or as a compact list.
+     */
+    public function viewMode(): string
+    {
+        $mode = data_get($this->user->settings, 'dashboard.view', self::VIEW_CARDS);
+
+        return in_array($mode, self::VIEW_MODES, true) ? $mode : self::VIEW_CARDS;
+    }
+
+    public function setViewMode(string $mode): void
+    {
+        if (! in_array($mode, self::VIEW_MODES, true)) {
+            return;
+        }
+
+        $this->write('dashboard.view', $mode);
     }
 
     /**

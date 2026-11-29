@@ -390,4 +390,93 @@ class ProductStatsTest extends TestCase
         $this->assertSame('Alpha, Beta', $group['heading']);
         $this->assertCount(2, $group['products']);
     }
+
+    public function test_groups_include_count_and_lowest_price(): void
+    {
+        $tag = Tag::factory()->create(['name' => 'Alpha', 'user_id' => $this->user->id]);
+
+        foreach ([30.5, 12.25, 99] as $price) {
+            $this->favouriteProduct([['price' => $price, 'currency' => 'EUR', 'date' => now()->toDateString()]])->tags()->attach($tag);
+        }
+
+        $group = array_values(ProductStats::getProductsGrouped())[0];
+
+        $this->assertSame(3, $group['count']);
+        $this->assertStringContainsString('12.25', (string) $group['lowest_price']);
+    }
+
+    public function test_lowest_price_is_empty_for_mixed_currencies(): void
+    {
+        $tag = Tag::factory()->create(['name' => 'Alpha', 'user_id' => $this->user->id]);
+        $this->favouriteProduct([['price' => 10, 'currency' => 'EUR', 'date' => now()->toDateString()]])->tags()->attach($tag);
+        $this->favouriteProduct([['price' => 5, 'currency' => 'USD', 'date' => now()->toDateString()]])->tags()->attach($tag);
+
+        $group = array_values(ProductStats::getProductsGrouped())[0];
+
+        $this->assertSame(2, $group['count']);
+        $this->assertNull($group['lowest_price']);
+    }
+
+    public function test_collapse_and_expand_all_categories(): void
+    {
+        $alpha = Tag::factory()->create(['name' => 'Alpha', 'user_id' => $this->user->id]);
+        $beta = Tag::factory()->create(['name' => 'Beta', 'user_id' => $this->user->id]);
+        $this->favouriteProduct()->tags()->attach($alpha);
+        $this->favouriteProduct()->tags()->attach($beta);
+
+        Livewire::test(ProductStats::class)->call('collapseAllCategories');
+
+        $layout = new DashboardLayoutService($this->user->fresh());
+        $this->assertTrue($layout->isCategoryCollapsed((string) $alpha->id));
+        $this->assertTrue($layout->isCategoryCollapsed((string) $beta->id));
+
+        Livewire::test(ProductStats::class)->call('expandAllCategories');
+
+        $layout = new DashboardLayoutService($this->user->fresh());
+        $this->assertFalse($layout->isCategoryCollapsed((string) $alpha->id));
+        $this->assertFalse($layout->isCategoryCollapsed((string) $beta->id));
+    }
+
+    public function test_collapsed_group_does_not_render_its_products(): void
+    {
+        $tag = Tag::factory()->create(['name' => 'Kitchen', 'user_id' => $this->user->id]);
+        $product = $this->favouriteProduct();
+        $product->update(['title' => 'Hidden pasta maker']);
+        $product->tags()->attach($tag);
+
+        (new DashboardLayoutService($this->user))->toggleCategoryCollapse((string) $tag->id);
+
+        Livewire::test(ProductStats::class)
+            ->assertSee('Kitchen')
+            ->assertDontSee('Hidden pasta maker');
+    }
+
+    public function test_list_view_renders_compact_rows(): void
+    {
+        $tag = Tag::factory()->create(['name' => 'Kitchen', 'user_id' => $this->user->id]);
+        $product = $this->favouriteProduct();
+        $product->update(['title' => 'Listed pasta maker']);
+        $product->tags()->attach($tag);
+
+        Livewire::test(ProductStats::class)
+            ->assertSee('pb-expandable-stat', escape: false)
+            ->call('setViewMode', DashboardLayoutService::VIEW_LIST)
+            ->assertSee('Listed pasta maker')
+            ->assertDontSee('pb-expandable-stat', escape: false);
+
+        $this->assertSame(DashboardLayoutService::VIEW_LIST, (new DashboardLayoutService($this->user->fresh()))->viewMode());
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>|null  $priceCache
+     */
+    private function favouriteProduct(?array $priceCache = null): Product
+    {
+        return Product::factory()->create([
+            'user_id' => $this->user->id,
+            'favourite' => true,
+            'status' => 'p',
+            'price_cache' => $priceCache ?? [['price' => 1, 'date' => now()->toDateString()]],
+        ]);
+    }
 }

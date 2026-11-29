@@ -1,5 +1,6 @@
 @php
     use App\Filament\Widgets\NoProductsFound;
+    use App\Services\Dashboard\DashboardLayoutService;
 @endphp
 <x-filament-widgets::widget>
     @foreach ($sections as $section)
@@ -18,6 +19,24 @@
     @if (empty($groups))
         @livewire(NoProductsFound::class)
     @else
+        <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
+            <x-filament::button size="xs" color="gray" icon="heroicon-m-chevron-double-down" wire:click="expandAllCategories">
+                {{ __('Expand all') }}
+            </x-filament::button>
+            <x-filament::button size="xs" color="gray" icon="heroicon-m-chevron-double-up" wire:click="collapseAllCategories">
+                {{ __('Collapse all') }}
+            </x-filament::button>
+            @if ($viewMode === DashboardLayoutService::VIEW_LIST)
+                <x-filament::button size="xs" color="gray" icon="heroicon-m-squares-2x2" wire:click="setViewMode('{{ DashboardLayoutService::VIEW_CARDS }}')">
+                    {{ __('Show as cards') }}
+                </x-filament::button>
+            @else
+                <x-filament::button size="xs" color="gray" icon="heroicon-m-bars-3" wire:click="setViewMode('{{ DashboardLayoutService::VIEW_LIST }}')">
+                    {{ __('Show as list') }}
+                </x-filament::button>
+            @endif
+        </div>
+
         <div
             x-sortable
             x-on:end.stop="$wire.reorderCategories($event.target.sortable.toArray())"
@@ -39,6 +58,10 @@
                             <x-filament::icon icon="heroicon-s-tag" class="h-5 w-5 text-gray-400 dark:text-gray-600" />
                             {{ $group['heading'] }}
                         </span>
+                        <x-filament::badge color="gray" size="sm">{{ $group['count'] }}</x-filament::badge>
+                        @if ($group['lowest_price'])
+                            <span class="text-sm font-normal text-gray-500 dark:text-gray-400">{{ __('from :price', ['price' => $group['lowest_price']]) }}</span>
+                        @endif
                         <button
                             type="button"
                             wire:click="toggleCategoryCollapse('{{ $group['signature'] }}')"
@@ -53,21 +76,32 @@
 
                     <div
                         id="cat-grid-{{ $group['signature'] }}"
-                        @class(['fi-wi-stats-overview-stats-ctn grid gap-6 md:grid-cols-2 2xl:grid-cols-3', 'hidden' => $group['collapsed']])
+                        @class([
+                            'fi-wi-stats-overview-stats-ctn grid gap-6 md:grid-cols-2 2xl:grid-cols-3' => $viewMode !== DashboardLayoutService::VIEW_LIST,
+                            'rounded-xl overflow-hidden divide-y divide-gray-100 dark:divide-white/5 ring-1 ring-gray-950/5 dark:ring-white/10' => $viewMode === DashboardLayoutService::VIEW_LIST,
+                            'hidden' => $group['collapsed'],
+                        ])
                         data-category-signature="{{ $group['signature'] }}"
                         x-sortable
                         x-sortable-group="products"
                         x-on:end.stop="$event.from === $event.to ? $wire.reorderProducts($event.to.sortable.toArray()) : $wire.moveProductToCategory($event.item.getAttribute('x-sortable-item'), $event.to.getAttribute('data-category-signature'), $event.to.sortable.toArray())"
                     >
-                        @foreach ($group['products'] as $product)
-                            <div
-                                wire:key="prod-{{ $product->id }}"
-                                data-product-id="{{ $product->id }}"
-                                x-sortable-item="{{ $product->id }}"
-                            >
-                                <x-product-card :product="$product" :draggable="true" />
-                            </div>
-                        @endforeach
+                        {{-- Collapsed groups skip their products entirely, so a mostly collapsed dashboard stays light. --}}
+                        @unless ($group['collapsed'])
+                            @foreach ($group['products'] as $product)
+                                <div
+                                    wire:key="prod-{{ $viewMode }}-{{ $product->id }}"
+                                    data-product-id="{{ $product->id }}"
+                                    x-sortable-item="{{ $product->id }}"
+                                >
+                                    @if ($viewMode === DashboardLayoutService::VIEW_LIST)
+                                        <x-product-row :product="$product" :draggable="true" />
+                                    @else
+                                        <x-product-card :product="$product" :draggable="true" />
+                                    @endif
+                                </div>
+                            @endforeach
+                        @endunless
                     </div>
                 </div>
             @endforeach

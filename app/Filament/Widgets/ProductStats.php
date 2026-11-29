@@ -2,6 +2,7 @@
 
 namespace App\Filament\Widgets;
 
+use App\Dto\PriceCacheDto;
 use App\Models\Product;
 use App\Models\Tag;
 use App\Services\Dashboard\DashboardLayoutService;
@@ -35,6 +36,8 @@ class ProductStats extends Widget
                 'heading' => self::categoryHeading($products->first()->tags),
                 'signature' => self::categorySignature($products->first()->tags),
                 'products' => $products,
+                'count' => $products->count(),
+                'lowest_price' => self::lowestPriceFormatted($products),
                 'weight' => $products->first()->tags->count() > 0
                     ? $products->first()->tags->max('weight')
                     : 0,
@@ -62,6 +65,27 @@ class ProductStats extends Widget
             : $tags->sortBy('name')->pluck('name')->implode(', ');
     }
 
+    /**
+     * The lowest current unit price in a group, or null when the group has
+     * no visible price or mixes currencies (the amounts would not compare).
+     *
+     * @param  Collection<int, Product>  $products
+     */
+    public static function lowestPriceFormatted(Collection $products): ?string
+    {
+        $prices = $products
+            ->map(fn (Product $product): ?PriceCacheDto => $product->getPriceCache()->first())
+            ->filter(fn (?PriceCacheDto $price): bool => $price instanceof PriceCacheDto
+                && ! $price->isUnavailable()
+                && $price->getUnitPrice() > 0);
+
+        if ($prices->map(fn (PriceCacheDto $price): string => $price->getCurrency())->unique()->count() !== 1) {
+            return null;
+        }
+
+        return $prices->sortBy(fn (PriceCacheDto $price): float => $price->getUnitPrice())->first()->getUnitPriceFormatted();
+    }
+
     public function getViewData(): array
     {
         $user = auth()->user();
@@ -73,6 +97,7 @@ class ProductStats extends Widget
         return [
             'groups' => $groups,
             'sections' => $layout->sections(),
+            'viewMode' => $layout->viewMode(),
             'sectionData' => [
                 'stat_bar' => $sectionsService->statBar(),
                 'buy_now' => $sectionsService->buyNow(),
@@ -196,5 +221,21 @@ class ProductStats extends Widget
     public function toggleCategoryCollapse(string $signature): void
     {
         (new DashboardLayoutService(auth()->user()))->toggleCategoryCollapse($signature);
+    }
+
+    public function collapseAllCategories(): void
+    {
+        (new DashboardLayoutService(auth()->user()))
+            ->setCollapsedCategories(array_column(self::getProductsGrouped(), 'signature'));
+    }
+
+    public function expandAllCategories(): void
+    {
+        (new DashboardLayoutService(auth()->user()))->setCollapsedCategories([]);
+    }
+
+    public function setViewMode(string $mode): void
+    {
+        (new DashboardLayoutService(auth()->user()))->setViewMode($mode);
     }
 }
