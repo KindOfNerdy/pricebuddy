@@ -81,5 +81,5 @@
         </div>
     </div>
 
-    @livewire('product-card-detail', ['product' => $product, 'showNextCheck' => false], key('product-card-detail-'.$product->id))
+    @livewire('product-card-detail', ['product' => $product, 'showNextCheck' => false, 'lazy' => true], key('product-card-detail-'.$product->id))
 </div>
