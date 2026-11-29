@@ -419,6 +419,19 @@ class ProductStatsTest extends TestCase
         $this->assertStringContainsString('12.00', (string) $group['lowest_price']);
     }
 
+    public function test_lowest_price_is_empty_when_one_product_mixes_currencies(): void
+    {
+        $tag = Tag::factory()->create(['name' => 'Alpha', 'user_id' => $this->user->id]);
+        $this->favouriteProduct([
+            ['price' => 5, 'currency' => 'USD', 'date' => now()->toDateString()],
+            ['price' => 10, 'currency' => 'EUR', 'date' => now()->toDateString()],
+        ])->tags()->attach($tag);
+
+        $group = array_values(ProductStats::getProductsGrouped())[0];
+
+        $this->assertNull($group['lowest_price']);
+    }
+
     public function test_lowest_price_is_empty_for_mixed_currencies(): void
     {
         $tag = Tag::factory()->create(['name' => 'Alpha', 'user_id' => $this->user->id]);

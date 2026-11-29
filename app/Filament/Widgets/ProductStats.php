@@ -74,10 +74,11 @@ class ProductStats extends Widget
     public static function lowestPriceFormatted(Collection $products): ?string
     {
         $prices = $products
-            ->map(fn (Product $product): ?PriceCacheDto => $product->getPriceCache()
-                ->first(fn (PriceCacheDto $price): bool => ! $price->isUnavailable() && $price->getUnitPrice() > 0))
-            ->filter();
+            ->flatMap(fn (Product $product): \Illuminate\Support\Collection => $product->getPriceCache())
+            ->filter(fn (PriceCacheDto $price): bool => ! $price->isUnavailable() && $price->getUnitPrice() > 0);
 
+        // Check every valid offer, not just the one shown first, so a product
+        // with offers in two currencies also counts as mixed.
         if ($prices->map(fn (PriceCacheDto $price): string => $price->getCurrency())->unique()->count() !== 1) {
             return null;
         }
