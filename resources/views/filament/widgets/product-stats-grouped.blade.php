@@ -78,7 +78,7 @@
                         id="cat-grid-{{ $group['signature'] }}"
                         @class([
                             'fi-wi-stats-overview-stats-ctn grid gap-6 md:grid-cols-2 2xl:grid-cols-3' => $viewMode !== DashboardLayoutService::VIEW_LIST,
-                            'rounded-xl overflow-hidden divide-y divide-gray-100 dark:divide-white/5 ring-1 ring-gray-950/5 dark:ring-white/10' => $viewMode === DashboardLayoutService::VIEW_LIST,
+                            'grid gap-2 lg:grid-cols-2' => $viewMode === DashboardLayoutService::VIEW_LIST,
                             'hidden' => $group['collapsed'],
                         ])
                         data-category-signature="{{ $group['signature'] }}"
