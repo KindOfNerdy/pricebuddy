@@ -19,22 +19,49 @@
     @if (empty($groups))
         @livewire(NoProductsFound::class)
     @else
-        <div class="mb-4 flex flex-wrap items-center justify-end gap-2">
-            <x-filament::button size="xs" color="gray" icon="heroicon-m-chevron-double-down" wire:click="expandAllCategories">
-                {{ __('Expand all') }}
-            </x-filament::button>
-            <x-filament::button size="xs" color="gray" icon="heroicon-m-chevron-double-up" wire:click="collapseAllCategories">
-                {{ __('Collapse all') }}
-            </x-filament::button>
-            @if ($viewMode === DashboardLayoutService::VIEW_LIST)
-                <x-filament::button size="xs" color="gray" icon="heroicon-m-squares-2x2" wire:click="setViewMode('{{ DashboardLayoutService::VIEW_CARDS }}')">
-                    {{ __('Show as cards') }}
-                </x-filament::button>
-            @else
-                <x-filament::button size="xs" color="gray" icon="heroicon-m-bars-3" wire:click="setViewMode('{{ DashboardLayoutService::VIEW_LIST }}')">
-                    {{ __('Show as list') }}
-                </x-filament::button>
-            @endif
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div
+                role="group"
+                aria-label="{{ __('View') }}"
+                class="inline-flex gap-1 p-0.5 rounded-lg bg-white dark:bg-gray-900 shadow-sm ring-1 ring-gray-950/10 dark:ring-white/20"
+            >
+                @foreach ([
+                    DashboardLayoutService::VIEW_CARDS => ['label' => __('Cards'), 'icon' => 'heroicon-m-squares-2x2'],
+                    DashboardLayoutService::VIEW_LIST => ['label' => __('List'), 'icon' => 'heroicon-m-bars-3'],
+                    DashboardLayoutService::VIEW_GALLERY => ['label' => __('Gallery'), 'icon' => 'heroicon-m-photo'],
+                ] as $mode => $option)
+                    <button
+                        type="button"
+                        wire:click="setViewMode('{{ $mode }}')"
+                        aria-pressed="{{ $mode === $viewMode ? 'true' : 'false' }}"
+                        @class([
+                            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary-600',
+                            'bg-gray-100 dark:bg-white/10 text-primary-600 dark:text-primary-400' => $mode === $viewMode,
+                            'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200' => $mode !== $viewMode,
+                        ])
+                    >
+                        <x-filament::icon :icon="$option['icon']" class="h-4 w-4" />
+                        {{ $option['label'] }}
+                    </button>
+                @endforeach
+            </div>
+
+            <div class="flex items-center gap-1">
+                <x-filament::icon-button
+                    icon="heroicon-m-chevron-double-down"
+                    color="gray"
+                    :label="__('Expand all')"
+                    :tooltip="__('Expand all')"
+                    wire:click="expandAllCategories"
+                />
+                <x-filament::icon-button
+                    icon="heroicon-m-chevron-double-up"
+                    color="gray"
+                    :label="__('Collapse all')"
+                    :tooltip="__('Collapse all')"
+                    wire:click="collapseAllCategories"
+                />
+            </div>
         </div>
 
         <div
@@ -42,14 +69,20 @@
             x-on:end.stop="$wire.reorderCategories($event.target.sortable.toArray())"
         >
             @foreach ($groups as $group)
+                {{-- Each tag group sits in its own frame, so a group reads as one unit whether it is open or collapsed. --}}
                 <div
-                    class="mb-8"
+                    class="mb-4 p-3 rounded-xl bg-gray-50 dark:bg-gray-900/30 ring-1 ring-gray-950/5 dark:ring-white/10"
                     wire:key="cat-{{ $group['signature'] }}"
                     data-category-signature="{{ $group['signature'] }}"
                     x-sortable-item="{{ $group['signature'] }}"
                 >
+                    {{-- The whole title row toggles the group; the name stays the drag handle and the chevron is the keyboard control. --}}
                     <h3
-                        class="fi-header-heading mb-4 flex gap-2 items-center text-xl md:text-2xl font-bold tracking-tight text-gray-950 dark:text-white"
+                        wire:click="toggleCategoryCollapse('{{ $group['signature'] }}')"
+                        @class([
+                            'fi-header-heading flex gap-2 items-center text-lg font-bold tracking-tight text-gray-950 dark:text-white cursor-pointer',
+                            'mb-3' => ! $group['collapsed'],
+                        ])
                     >
                         <span
                             x-sortable-handle
@@ -64,7 +97,6 @@
                         @endif
                         <button
                             type="button"
-                            wire:click="toggleCategoryCollapse('{{ $group['signature'] }}')"
                             class="ml-auto text-gray-400"
                             aria-expanded="{{ $group['collapsed'] ? 'false' : 'true' }}"
                             aria-controls="cat-grid-{{ $group['signature'] }}"
@@ -77,11 +109,13 @@
                     <div
                         id="cat-grid-{{ $group['signature'] }}"
                         @class([
-                            'fi-wi-stats-overview-stats-ctn grid gap-6 md:grid-cols-2 2xl:grid-cols-3' => $viewMode !== DashboardLayoutService::VIEW_LIST,
+                            'fi-wi-stats-overview-stats-ctn grid gap-6 md:grid-cols-2 2xl:grid-cols-3' => $viewMode === DashboardLayoutService::VIEW_CARDS,
                             'grid gap-2 lg:grid-cols-2' => $viewMode === DashboardLayoutService::VIEW_LIST,
+                            'grid gap-3' => $viewMode === DashboardLayoutService::VIEW_GALLERY,
                             'hidden' => $group['collapsed'],
                         ])
                         data-category-signature="{{ $group['signature'] }}"
+                        @if ($viewMode === DashboardLayoutService::VIEW_GALLERY) style="grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr))" @endif
                         x-sortable
                         x-sortable-group="products"
                         x-on:end.stop="$event.from === $event.to ? $wire.reorderProducts($event.to.sortable.toArray()) : $wire.moveProductToCategory($event.item.getAttribute('x-sortable-item'), $event.to.getAttribute('data-category-signature'), $event.to.sortable.toArray())"
@@ -96,6 +130,8 @@
                                 >
                                     @if ($viewMode === DashboardLayoutService::VIEW_LIST)
                                         <x-product-row :product="$product" :draggable="true" />
+                                    @elseif ($viewMode === DashboardLayoutService::VIEW_GALLERY)
+                                        <x-product-tile :product="$product" :draggable="true" />
                                     @else
                                         <x-product-card :product="$product" :draggable="true" />
                                     @endif

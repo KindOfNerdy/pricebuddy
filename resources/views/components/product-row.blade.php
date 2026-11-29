@@ -9,14 +9,14 @@
 @endphp
 <div
     style="{{ get_color_css_variables(Trend::getColor($product->trend), shades: [400, 500, 600]) }}"
-    {{ $attributes->class('flex h-full items-center gap-3 px-3 py-2.5 rounded-lg bg-white dark:bg-gray-900 shadow-sm ring-1 ring-gray-950/5 dark:ring-white/10 hover:bg-gray-50 dark:hover:bg-white/5') }}
+    {{ $attributes->class('flex h-full items-center gap-3 px-2 py-2 rounded-lg bg-white dark:bg-gray-900 ring-1 ring-gray-950/5 dark:ring-white/10 hover:bg-gray-50 dark:hover:bg-white/5') }}
 >
     <img
         src="{{ $product->primary_image }}"
         alt="{{ $product->title }}"
         onerror="this.onerror=null;this.src='/images/placeholder.png';"
         loading="lazy"
-        @class(['w-12 h-12 shrink-0 rounded-md object-contain', 'cursor-grab' => $draggable])
+        @class(['w-16 h-16 shrink-0 rounded-lg bg-white p-1 object-contain', 'cursor-grab' => $draggable])
         @if ($draggable) x-sortable-handle @endif
     />
     <a href="{{ $product->view_url }}" class="flex flex-1 items-center gap-3 min-w-0">

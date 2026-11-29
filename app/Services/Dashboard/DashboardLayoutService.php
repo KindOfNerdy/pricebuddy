@@ -12,7 +12,9 @@ class DashboardLayoutService
 
     public const VIEW_LIST = 'list';
 
-    public const VIEW_MODES = [self::VIEW_CARDS, self::VIEW_LIST];
+    public const VIEW_GALLERY = 'gallery';
+
+    public const VIEW_MODES = [self::VIEW_CARDS, self::VIEW_LIST, self::VIEW_GALLERY];
 
     /**
      * Default visibility per section for users with no stored preference.
@@ -107,7 +109,7 @@ class DashboardLayoutService
     }
 
     /**
-     * How product groups are shown: as cards or as a compact list.
+     * How product groups are shown: as cards, a compact list or an image gallery.
      */
     public function viewMode(): string
     {

@@ -467,6 +467,20 @@ class ProductStatsTest extends TestCase
         $this->assertSame(DashboardLayoutService::VIEW_LIST, (new DashboardLayoutService($this->user->fresh()))->viewMode());
     }
 
+    public function test_gallery_view_renders_tiles(): void
+    {
+        $tag = Tag::factory()->create(['name' => 'Kitchen', 'user_id' => $this->user->id]);
+        $product = $this->favouriteProduct();
+        $product->update(['title' => 'Gallery pasta maker']);
+        $product->tags()->attach($tag);
+
+        Livewire::test(ProductStats::class)
+            ->call('setViewMode', DashboardLayoutService::VIEW_GALLERY)
+            ->assertSee('Gallery pasta maker')
+            ->assertSee('minmax(9rem, 1fr)', escape: false)
+            ->assertDontSee('pb-expandable-stat', escape: false);
+    }
+
     /**
      * @param  array<int, array<string, mixed>>|null  $priceCache
      */
