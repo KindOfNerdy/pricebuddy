@@ -21,12 +21,12 @@ class Sparkline extends Component
         public int $height = 24,
         public int $days = 90,
     ) {
-        $this->points = self::buildPoints(
-            array_values($product->getAggregateRange()['min'] ?? []),
-            $width,
-            $height,
-            $days,
-        );
+        // The aggregate keeps the order in which dates first appear across the
+        // product's URLs, so put the days in calendar order first.
+        $dailyLows = $product->getAggregateRange()['min'] ?? [];
+        ksort($dailyLows);
+
+        $this->points = self::buildPoints(array_values($dailyLows), $width, $height, $days);
     }
 
     /**

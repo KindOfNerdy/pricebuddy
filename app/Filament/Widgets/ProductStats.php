@@ -74,10 +74,9 @@ class ProductStats extends Widget
     public static function lowestPriceFormatted(Collection $products): ?string
     {
         $prices = $products
-            ->map(fn (Product $product): ?PriceCacheDto => $product->getPriceCache()->first())
-            ->filter(fn (?PriceCacheDto $price): bool => $price instanceof PriceCacheDto
-                && ! $price->isUnavailable()
-                && $price->getUnitPrice() > 0);
+            ->map(fn (Product $product): ?PriceCacheDto => $product->getPriceCache()
+                ->first(fn (PriceCacheDto $price): bool => ! $price->isUnavailable() && $price->getUnitPrice() > 0))
+            ->filter();
 
         if ($prices->map(fn (PriceCacheDto $price): string => $price->getCurrency())->unique()->count() !== 1) {
             return null;

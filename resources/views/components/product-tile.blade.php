@@ -29,6 +29,9 @@
         <span class="mb-1 line-clamp-2 leading-tight text-xs font-medium text-gray-500 dark:text-gray-400">{{ $product->title }}</span>
         @if ($latestPrice?->hasVisiblePrice() && ! $latestPrice->isUnavailable())
             <span class="text-xl font-semibold leading-none tabular-nums">{{ $latestPrice->getUnitPriceFormatted() }}</span>
+            @if ($latestPrice->hasPriceFactor())
+                <span class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ __('per :unit', ['unit' => $latestPrice->getUnitOfMeasure()]) }}</span>
+            @endif
         @else
             <span class="text-sm font-semibold text-gray-500 dark:text-gray-400">{{ __('Unavailable') }}</span>
         @endif
